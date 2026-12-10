@@ -22,17 +22,20 @@ This guide walks you through migrating from a monolithic repository to a **sourc
 
 ## Step-by-Step Migration
 
-### Step 1: Create Personal Access Token (PAT)
+### Step 1: Create Deploy Key
 
-1. Go to GitHub Settings: https://github.com/settings/tokens
-2. Click **"Tokens (classic)"** → **"Generate new token (classic)"**
-3. Configure token:
-   - **Note:** `Portfolio Deployment Token`
-   - **Expiration:** Choose duration (recommend: No expiration or 1 year)
-   - **Scopes:** Check **`repo`** (Full control of private repositories)
-4. Click **"Generate token"**
-5. **IMPORTANT:** Copy the token immediately (it won't be shown again!)
-6. Store it securely (e.g., password manager)
+1. Generate a dedicated SSH key pair, without a passphrase:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "webfolio-v1-vanilla deploy (Actions)" -f deploy_key
+   ```
+2. Go to: https://github.com/diogo-costa-silva/diogo-costa-silva.github.io/settings/keys
+3. Click **"Add deploy key"**
+4. Configure key:
+   - **Title:** `webfolio-v1-vanilla deploy (Actions)`
+   - **Key:** Paste the content of `deploy_key.pub`
+   - **Allow write access:** Checked
+5. Click **"Add key"**
+6. **IMPORTANT:** Keep the private key (`deploy_key`) for Step 8, then delete both local files
 
 ### Step 2: Create New Source Repository
 
@@ -124,6 +127,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Checkout target repository
+        uses: actions/checkout@v4
+        with:
+          repository: diogo-costa-silva/diogo-costa-silva.github.io
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+          path: pages-repo
+          fetch-depth: 0
+
       - name: Configure Git
         run: |
           git config --global user.name "github-actions[bot]"
@@ -131,13 +142,9 @@ jobs:
 
       - name: Deploy to GitHub Pages repository
         env:
-          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
           TARGET_REPO: diogo-costa-silva/diogo-costa-silva.github.io
         run: |
           echo "Deploying to ${TARGET_REPO}..."
-
-          # Clone target repository
-          git clone https://x-access-token:${DEPLOY_TOKEN}@github.com/${TARGET_REPO}.git pages-repo
 
           # Remove old content (except .git and .github)
           cd pages-repo
@@ -214,8 +221,8 @@ git push -u origin main
 
 1. Go to: https://github.com/diogo-costa-silva/webfolio-v1-vanilla/settings/secrets/actions
 2. Click **"New repository secret"**
-3. Name: `DEPLOY_TOKEN`
-4. Secret: Paste the Personal Access Token from Step 1
+3. Name: `DEPLOY_KEY`
+4. Secret: Paste the private key from Step 1
 5. Click **"Add secret"**
 
 #### Option B: Using GitHub CLI
@@ -224,8 +231,8 @@ git push -u origin main
 # Make sure you're in the webfolio-v1-vanilla directory
 cd ~/Developer/Projects/Websites/webfolio-v1-vanilla
 
-# Add the secret (you'll be prompted to paste the token)
-gh secret set DEPLOY_TOKEN
+# Add the secret from the private key file
+gh secret set DEPLOY_KEY < deploy_key
 
 # Verify it was added
 gh secret list
@@ -302,7 +309,7 @@ gh run watch
 After migration, verify:
 
 - [ ] Source repository exists: https://github.com/diogo-costa-silva/webfolio-v1-vanilla
-- [ ] Secret `DEPLOY_TOKEN` is configured in source repo
+- [ ] Secret `DEPLOY_KEY` is configured in source repo
 - [ ] Workflow file exists: `webfolio-v1-vanilla/.github/workflows/deploy-from-source.yml`
 - [ ] Test push to source repo triggers workflow
 - [ ] Workflow successfully pushes to `diogo-costa-silva.github.io`
@@ -317,13 +324,13 @@ After migration, verify:
 **Problem:** Workflow can't push to deployment repo
 
 **Solutions:**
-1. Verify `DEPLOY_TOKEN` secret exists in source repo:
+1. Verify `DEPLOY_KEY` secret exists in source repo:
    ```bash
    gh secret list
    ```
-2. Check token has `repo` scope
-3. Verify token hasn't expired
-4. Regenerate token and update secret if needed
+2. Check the deploy key exists on `diogo-costa-silva.github.io` (Settings → Deploy keys)
+3. Verify the deploy key has write access
+4. Generate a new key pair and update both the deploy key and the secret if needed
 
 ### Workflow Succeeds But Pages Don't Update
 
@@ -378,8 +385,8 @@ gh repo create diogo-costa-silva/webfolio-v2-react --public
 
 # 2. Develop your React site in that repo
 
-# 3. Copy workflow and secret
-gh secret set DEPLOY_TOKEN -R diogo-costa-silva/webfolio-v2-react
+# 3. Copy workflow, then create a new deploy key (Step 1) and set its secret
+gh secret set DEPLOY_KEY -R diogo-costa-silva/webfolio-v2-react < deploy_key
 
 # 4. Add deploy-from-source.yml to v2-react (update TARGET_REPO if needed)
 
@@ -406,7 +413,7 @@ git checkout main
 ## Additional Resources
 
 - GitHub Actions Documentation: https://docs.github.com/en/actions
-- Creating PAT: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/creating-a-personal-access-token
+- Deploy keys: https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys
 - GitHub Pages: https://docs.github.com/en/pages
 
 ## Support

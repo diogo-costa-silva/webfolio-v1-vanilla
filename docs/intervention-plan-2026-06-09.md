@@ -187,7 +187,7 @@ Goal: make `main` safe to iterate on rapidly. No HTML/CSS/JS behavior changes.
 | 0.1 | `chore/fix-gitignore` | Invert the rule: ignore `.claude/settings.local.json` (or `.claude/*.local.json`); un-ignore & commit `.claude/settings.json`. | M16 |
 | 0.2 | `chore/prune-branches` | Delete 3 merged local + 6 merged remote branches; enable **Automatically delete head branches** in GitHub settings. | M20 |
 | 0.3 | — (GitHub settings) | Protect `main`: require PR before merge + require the deploy check to pass. | — |
-| 0.4 | `ci/harden-deploy` | Add a pre-copy sanity check (`test -s index.html` and assert a few key files exist before the `rm -rf`); document switching `DEPLOY_TOKEN` to a **fine-grained PAT** scoped to `diogo-costa-silva.github.io` (`contents: write`) with an expiry. | M18 |
+| 0.4 | `ci/harden-deploy` | Add a pre-copy sanity check (`test -s index.html` and assert a few key files exist before the `rm -rf`); document the **write deploy key** on `diogo-costa-silva.github.io`, whose private key is the `DEPLOY_KEY` secret. | M18 |
 | 0.5 | `docs/changelog-policy` | Decide: keep `CHANGELOG.md` as a per-PR `[Unreleased]` log **or** remove the rule from CLAUDE.md. (Recommended: keep it, one bullet per PR.) | M17 |
 
 **Exit criteria:** branch protection on, stale branches gone, deploy has a guard, `.gitignore` correct.

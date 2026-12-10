@@ -15,11 +15,20 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "Error: DEPLOY_KEY secret is not set"
+            exit 1
+          fi
+
       - name: Checkout target repository
         uses: actions/checkout@v5
         with:
           repository: diogo-costa-silva/diogo-costa-silva.github.io
-          token: ${{ secrets.DEPLOY_TOKEN }}
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
           path: pages-repo
           fetch-depth: 0
 
@@ -28,12 +37,6 @@ jobs:
           TARGET_REPO: diogo-costa-silva/diogo-costa-silva.github.io
         run: |
           set -euo pipefail
-
-          # Validate DEPLOY_TOKEN exists
-          if [ -z "${{ secrets.DEPLOY_TOKEN }}" ]; then
-            echo "Error: DEPLOY_TOKEN secret is not set"
-            exit 1
-          fi
 
           echo "Deploying to ${TARGET_REPO}..."
 
